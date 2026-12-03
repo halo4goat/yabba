@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111318">
+<title>Casual RU ↔ EN Translator</title>
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1b1e26;--panel2:#222631;--text:#f3f4f6;--muted:#9ba3b4;--accent:#a78bfa;--line:#343947;--good:#86efac}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#25213b 0,#111318 55%);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:28px 16px}
+main{max-width:900px;margin:0 auto}
+header{text-align:center;margin:12px 0 28px}
+.logo{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:17px;background:#30294b;color:#d8ccff;font-size:25px;margin-bottom:12px}
+h1{font-size:clamp(25px,5vw,36px);margin:0 0 7px;letter-spacing:-.8px}
+header p{color:var(--muted);margin:0}
+.toolbar{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+select,button{font:inherit}
+select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 14px}
+.swap{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--accent);cursor:pointer;font-size:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:rgba(27,30,38,.94);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+.cardtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);color:#d7dbea;font-weight:650}
+.lang{color:var(--muted);font-size:13px;font-weight:500}
+textarea{display:block;width:100%;min-height:230px;resize:vertical;background:transparent;border:0;outline:0;color:var(--text);padding:17px;font:17px/1.6 inherit;font-family:inherit}
+textarea::placeholder{color:#737b8c}
+.output{min-height:230px;padding:17px;font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+button.primary{background:var(--accent);color:#171321;border:0;border-radius:12px;padding:12px 20px;font-weight:750;cursor:pointer}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}
+.bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;flex-wrap:wrap}
+.status{color:var(--muted);font-size:13px;min-height:20px}
+.status.good{color:var(--good)}
+.examples{margin-top:26px;background:rgba(27,30,38,.7);border:1px solid var(--line);border-radius:16px;padding:16px}
+.examples h2{font-size:14px;margin:0 0 10px;color:#d7dbea}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:#c9c4e8;cursor:pointer;font-size:13px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin:18px 0 0}
+@media(max-width:650px){body{padding:18px 12px}.grid{grid-template-columns:1fr}.card textarea,.output{min-height:155px}.bottom{align-items:stretch}.bottom .primary{width:100%;order:-1}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">Я↔A</div>
+  <h1>Casual RU ↔ EN</h1>
+  <p>Natural translations for chats, messages, and everyday conversations.</p>
+</header>
+
+<div class="toolbar">
+  <select id="source" aria-label="Source language">
+    <option value="auto">Detect language</option>
+    <option value="en">English</option>
+    <option value="ru">Russian</option>
+  </select>
+  <button class="swap" id="swap" title="Swap languages" aria-label="Swap languages">⇄</button>
+  <select id="target" aria-label="Target language">
+    <option value="ru">Russian</option>
+    <option value="en">English</option>
+  </select>
+</div>
+
+<section class="grid">
+  <div class="card">
+    <div class="cardtop"><span>Your text</span><span class="lang" id="inputLang">AUTO</span></div>
+    <textarea id="input" placeholder="Type something in English or Russian..."></textarea>
+    <div class="actions"><span id="count">0 characters</span><button class="secondary" id="clear">Clear</button></div>
+  </div>
+  <div class="card">
+    <div class="cardtop"><span>Translation</span><span class="lang" id="outputLang">RUSSIAN</span></div>
+    <div class="output" id="output" aria-live="polite">Your translation will show up here.</div>
+    <div class="actions"><span>Casual / conversational</span><button class="secondary" id="copy">Copy</button></div>
+  </div>
+</section>
+
+<div class="bottom">
+  <div class="status" id="status">Ready when you are.</div>
+  <button class="primary" id="translate">Translate</button>
+</div>
+
+<section class="examples">
+  <h2>Try an example</h2>
+  <div class="chips">
+    <button class="chip" data-text="yo what are you doing">yo what are you doing</button>
+    <button class="chip" data-text="да ладно, ты серьёзно?">да ладно, ты серьёзно?</button>
+    <button class="chip" data-text="I'm just messing with you">I'm just messing with you</button>
+    <button class="chip" data-text="мне вообще без разницы">мне вообще без разницы</button>
+  </div>
+</section>
+<p class="note">Needs an internet connection to translate. Text is sent to the MyMemory translation service.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const input = $('input'), output = $('output'), source = $('source'), target = $('target');
+let lastDetected = 'en';
+
+function detectLanguage(text){
+  const cyrillic = (text.match(/[А-Яа-яЁё]/g)||[]).length;
+  const latin = (text.match(/[A-Za-z]/g)||[]).length;
+  return cyrillic > latin ? 'ru' : 'en';
+}
+function casualize(text, from, to){
+  const ruToEn = new Map([
+    ['чё как?', "what's up?"], ['че как?', "what's up?"],
+    ['жесть', 'that’s wild'], ['капец', 'that’s crazy'],
+    ['мне всё равно', "I don't care"], ['мне все равно', "I don't care"],
+    ['отстань от меня', 'leave me alone'], ['да ладно', 'no way'],
+    ['ты серьёзно?', 'are you serious?'], ['ты серьезно?', 'are you serious?'],
+    ['я просто шучу', "I'm just kidding"], ['мне скучно', "I'm bored"],
+    ['братан', 'bro'], ['чё?', 'what?'], ['че?', 'what?']
+  ]);
+  const enToRu = new Map([
+    ["what's up?", 'чё как?'], ['what’s up?', 'чё как?'],
+    ['that’s wild', 'жесть'], ["that's wild", 'жесть'],
+    ["that's crazy", 'это жесть'], ['no way', 'да ладно'],
+    ['are you serious?', 'ты серьёзно?'], ["i don't care", 'мне всё равно'],
+    ['leave me alone', 'отстань от меня'], ["i'm just kidding", 'я просто шучу'],
+    ["im just kidding", 'я просто шучу'], ["i'm bored", 'мне скучно'],
+    ['bro', 'братан'], ['what?', 'чё?']
+  ]);
+  const key = text.trim().toLowerCase();
+  const dict = from === 'ru' ? ruToEn : enToRu;
+  return dict.get(key) || null;
+}
+function updateLabels(){
+  const s = source.value === 'auto' ? (input.value.trim() ? detectLanguage(input.value) : 'auto') : source.value;
+  const t = target.value;
+  $('inputLang').textContent = s.toUpperCase();
+  $('outputLang').textContent = t === 'ru' ? 'RUSSIAN' : 'ENGLISH';
+}
+input.addEventListener('input',()=>{
+  $('count').textContent = `${input.value.length} characters`;
+  updateLabels();
+});
+source.addEventListener('change',updateLabels);
+target.addEventListener('change',updateLabels);
+
+$('translate').addEventListener('click', async()=>{
+  const text = input.value.trim();
+  if(!text){$('status').textContent='Type something first.';return;}
+  const from = source.value === 'auto' ? detectLanguage(text) : source.value;
+  const to = target.value;
+  if(from === to){$('status').textContent='Your text is already in the target language. Change the target language.';return;}
+  const quick = casualize(text,from,to);
+  const btn=$('translate');
+  btn.disabled=true; btn.textContent='Translating…';
+  $('status').classList.remove('good');
+  $('status').textContent='Translating…';
+  try{
+    if(quick){
+      output.textContent=quick;
+      $('status').textContent='Done — casual phrase match.';
+    }else{
+      const url = new URL('https://api.mymemory.translated.net/get');
+      url.searchParams.set('q',text);
+      url.searchParams.set('langpair',`${from}|${to}`);
+      const response=await fetch(url);
+      if(!response.ok) throw new Error('Translation service is unavailable.');
+      const data=await response.json();
+      if(data.responseStatus !== 200 || !data.responseData?.translatedText) throw new Error(data.responseDetails || 'Could not translate that text.');
+      output.textContent=data.responseData.translatedText;
+      $('status').textContent='Done. Read it over for tone and context.';
+    }
+    $('status').classList.add('good');
+    updateLabels();
+  }catch(err){
+    $('status').textContent=err.message.includes('Failed to fetch')
+      ? 'Could not connect. Check your internet connection and try again.'
+      : err.message;
+    $('status').classList.remove('good');
+  }finally{
+    btn.disabled=false;btn.textContent='Translate';
+  }
+});
+$('swap').addEventListener('click',()=>{
+  const currentFrom=source.value==='auto'?(input.value.trim()?detectLanguage(input.value):'en'):source.value;
+  const currentTo=target.value;
+  source.value=currentTo; target.value=currentFrom;
+  const old=input.value; input.value=output.textContent==='Your translation will show up here.'?'':output.textContent;
+  output.textContent=old||'Your translation will show up here.';
+  $('count').textContent=`${input.value.length} characters`;
+  updateLabels();
+});
+$('clear').addEventListener('click',()=>{
+  input.value='';output.textContent='Your translation will show up here.';
+  $('count').textContent='0 characters';$('status').textContent='Cleared.';
+  updateLabels();input.focus();
+});
+$('copy').addEventListener('click',async()=>{
+  const value=output.textContent;
+  if(!value||value==='Your translation will show up here.')return;
+  try{await navigator.clipboard.writeText(value);$('status').textContent='Copied to clipboard.'; $('status').classList.add('good');}
+  catch{$('status').textContent='Copy is unavailable in this browser.';}
+});
+document.querySelectorAll('.chip').forEach(chip=>chip.addEventListener('click',()=>{
+  input.value=chip.dataset.text;
+  $('count').textContent=`${input.value.length} characters`;
+  source.value='auto';
+  updateLabels();input.focus();
+}));
+updateLabels();
+</script>
+</body>
+</html>
